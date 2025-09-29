@@ -1,0 +1,24 @@
+syntax = "proto3";
+
+package temperature;
+
+// The TemperatureService defines a single RPC method that returns the
+// current temperature as a string.  The server implementation in
+// server.js will call the same getTemperature() function used by the
+// HTTP endpoint.  Clients should send an empty TemperatureRequest
+// message and will receive a TemperatureResponse message containing
+// the temperature string or a fallback.
+service TemperatureService {
+  rpc GetTemperature (TemperatureRequest) returns (TemperatureResponse);
+}
+
+// Empty request message.  Currently no parameters are needed to
+// retrieve the temperature because the server always looks up the
+// weather for Lisbon by default.  You could add latitude/longitude
+// fields here in future iterations.
+message TemperatureRequest {}
+
+// Response message containing the temperature string.
+message TemperatureResponse {
+  string temperature = 1;
+}

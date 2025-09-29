@@ -25,6 +25,8 @@ function sendJsonRpc(proc: import('child_process').ChildProcess, method: string,
       return;
     }
 
+    console.log('[HTTP-PROXY] Enviando JSON-RPC:', { id, method, params });
+
     function onData(data: { toString: () => string; }) {
       const lines = data.toString().split('\n').filter(Boolean);
       for (const line of lines) {
@@ -33,6 +35,7 @@ function sendJsonRpc(proc: import('child_process').ChildProcess, method: string,
           if (msg.id === id) {
             proc.stdout!.off('data', onData);
             resolved = true;
+            console.log('[HTTP-PROXY] Resposta JSON-RPC:', msg);
             resolve(msg.result);
           }
         } catch {}
@@ -59,28 +62,33 @@ app.use(express.json());
 
 // Health check
 app.get('/mcp/health', (req, res) => {
+  console.log('[HTTP-PROXY] GET /mcp/health');
   res.json({ ok: true });
 });
 
 // Listar tools
 app.get('/mcp/tools/list', async (req, res) => {
+  console.log('[HTTP-PROXY] GET /mcp/tools/list');
   try {
     const result = await sendJsonRpc(mcpProc, 'tools/list');
-    res.json({ tools: result && result.tools ? result.tools : [] });
+  res.json({ tools: (result && Array.isArray((result as any).tools)) ? (result as any).tools : [] });
   } catch (err) {
     const errorMsg = err instanceof Error ? err.message : String(err);
+    console.log('[HTTP-PROXY] Erro /mcp/tools/list:', errorMsg);
     res.status(500).json({ error: errorMsg });
   }
 });
 
 // Executar tool
 app.post('/mcp/tools/call', async (req, res) => {
+  console.log('[HTTP-PROXY] POST /mcp/tools/call', req.body);
   try {
     const { name, arguments: args } = req.body;
     const result = await sendJsonRpc(mcpProc, 'tools/call', { name, arguments: args });
     res.json({ result });
   } catch (err) {
     const errorMsg = err instanceof Error ? err.message : String(err);
+    console.log('[HTTP-PROXY] Erro /mcp/tools/call:', errorMsg);
     res.status(500).json({ error: errorMsg });
   }
 });
